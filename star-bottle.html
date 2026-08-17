@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a1721">
+  <title>星星瓶子 ✦ 记忆</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="星星瓶子">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== Reset & Base ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Serif SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", serif;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    textarea { -webkit-user-select: text; user-select: text; }
+
+    /* ===== Sky Background ===== */
+    .sky {
+      position: fixed;
+      inset: 0;
+      background:
+        /* 中心暗区：让瓶子和文字不被照片主体抢戏 */
+        radial-gradient(ellipse 75% 75% at 50% 50%, rgba(10,8,14,0.78) 0%, rgba(10,8,14,0.42) 55%, rgba(10,8,14,0.68) 100%),
+        /* 顶部/底部暗边 */
+        linear-gradient(180deg, rgba(10,8,14,0.62) 0%, rgba(10,8,14,0.22) 45%, rgba(10,8,14,0.62) 100%),
+        url('bg-photo.jpg') center/cover no-repeat;
+      z-index: 0;
+    }
+    .sky::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .stars-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .bg-star {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.08; transform: scale(0.8); }
+      50% { opacity: var(--max-op, 0.7); transform: scale(1.1); }
+    }
+    .planet {
+      position: absolute;
+      top: 7%;
+      right: 9%;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e8c89e, #c4933f 60%, #8a6420 100%);
+      box-shadow: 0 0 30px rgba(232,200,158,0.15), inset -6px -6px 12px rgba(0,0,0,0.25);
+      opacity: 0.55;
+      z-index: 1;
+    }
+    .planet::before {
+      content: '';
+      position: absolute;
+      top: 55%;
+      left: 20%;
+      width: 60%;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.12);
+    }
+
+    /* ===== DateTime Display ===== */
+    .datetime {
+      position: fixed;
+      top: max(20px, env(safe-area-inset-top));
+      left: max(20px, env(safe-area-inset-left));
+      z-index: 5;
+      color: rgba(245,230,211,0.7);
+      font-size: 13px;
+      line-height: 1.6;
+      opacity: 0;
+      animation: fadeIn 0.8s ease 0.4s forwards;
+    }
+    .datetime .date-text {
+      font-family: "ZCOOL KuaiLe", "Noto Serif SC", sans-serif;
+      font-size: 15px;
+      color: rgba(245,230,211,0.85);
+      letter-spacing: 1px;
+    }
+    .datetime .time-text {
+      font-size: 12px;
+      color: rgba(245,230,211,0.5);
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===== Main Scene ===== */
+    .scene {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      animation: sceneIn 1s ease 0.3s forwards;
+    }
+    @keyframes sceneIn { to { opacity: 1; } }
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    .bottle-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bottle-container {
+      width: min(260px, 62vw);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      animation: floatBottle 5s ease-in-out infinite;
+    }
+    .bottle-container:active { transform: scale(0.97); }
+    .bottle-container.jiggle { animation: bottleJiggle 0.4s ease, floatBottle 5s ease-in-out 0.4s infinite; }
+    @keyframes floatBottle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes bottleJiggle {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      20% { transform: rotate(-2deg) translateY(-3px); }
+      60% { transform: rotate(2deg) translateY(-2px); }
+      80% { transform: rotate(-1deg) translateY(0); }
+    }
+    .bottle-svg { width: 100%; height: auto; display: block; }
+
+    .star-count {
+      margin-top: 18px;
+      color: rgba(245,230,211,0.6);
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+    .star-count span { color: #d4a574; font-weight: 700; font-size: 16px; }
+
+    .hint {
+      margin-top: 10px;
+      color: rgba(245,230,211,0.35);
+      font-size: 13px;
+      letter-spacing: 3px;
+      animation: hintPulse 3s ease-in-out infinite;
+    }
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.7; }
+    }
+
+    /* ===== Star Float & Shake ===== */
+    .star-inner {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: starFloat 4s ease-in-out infinite;
+    }
+    @keyframes starFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-1.5px) rotate(2deg); }
+    }
+    .star-inner.star-shake {
+      animation: starShake 0.7s ease-in-out;
+    }
+    @keyframes starShake {
+      0%, 100% { transform: translate(0,0) rotate(0deg); }
+      15% { transform: translate(-7px,5px) rotate(-18deg); }
+      35% { transform: translate(6px,-4px) rotate(14deg); }
+      55% { transform: translate(-5px,-6px) rotate(-10deg); }
+      75% { transform: translate(7px,4px) rotate(16deg); }
+    }
+
+    .bottle-container.big-shake {
+      animation: bottleShake 0.7s ease-in-out;
+    }
+    @keyframes bottleShake {
+      0%, 100% { transform: rotate(0deg) translate(0,0); }
+      15% { transform: rotate(-5deg) translate(-7px,2px); }
+      35% { transform: rotate(5deg) translate(7px,-2px); }
+      55% { transform: rotate(-4deg) translate(-6px,1px); }
+      75% { transform: rotate(4deg) translate(6px,-1px); }
+    }
+
+    /* ===== Shake Button (desktop only) ===== */
+    .shake-btn {
+      margin-top: 14px;
+      padding: 8px 22px;
+      border-radius: 20px;
+      border: 1px solid rgba(212,165,116,0.4);
+      background: rgba(212,165,116,0.12);
+      color: rgba(245,230,211,0.75);
+      font-size: 13px;
+      font-family: inherit;
+      letter-spacing: 2px;
+      cursor: pointer;
+      display: none;
+      transition: all 0.2s;
+    }
+    .shake-btn:hover {
+      background: rgba(212,165,116,0.25);
+      color: #fff;
+    }
+    .shake-btn:active { transform: scale(0.95); }
+    body.is-desktop .shake-btn { display: inline-block; }
+
+    /* ===== Overlays & Modals ===== */
+    .overlay, .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.active, .modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Menu Overlay */
+    .menu-overlay {
+      background: rgba(15,12,22,0.55);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+    .menu-card {
+      display: flex;
+      gap: 20px;
+      transform: scale(0.85) translateY(20px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .menu-overlay.active .menu-card { transform: scale(1) translateY(0); }
+    .menu-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 28px;
+      background: rgba(245,240,232,0.08);
+      border: 1.5px solid rgba(245,230,211,0.2);
+      border-radius: 20px;
+      color: #f5e6d3;
+      font-family: "ZCOOL KuaiLe", "Noto Serif SC", sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      min-width: 110px;
+    }
+    .menu-btn:active, .menu-btn:hover {
+      background: rgba(245,240,232,0.15);
+      border-color: rgba(212,165,116,0.5);
+      transform: translateY(-2px);
+    }
+    .menu-icon {
+      font-size: 28px;
+      line-height: 1;
+    }
+    .menu-btn.write-btn .menu-icon { color: #d4a574; }
+    .menu-btn.view-btn .menu-icon { color: #e8c39e; }
+
+    /* Write Modal */
+    .write-modal { background: rgba(15,12,22,0.7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .write-paper {
+      width: min(440px, 92vw);
+      max-height: 88vh;
+      background:
+        repeating-linear-gradient(transparent, transparent 30px, rgba(180,160,130,0.1) 31px),
+        linear-gradient(135deg, #faf6ef 0%, #f3ede2 100%);
+      border-radius: 16px;
+      padding: 24px 22px 20px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      transform: scale(0.92) translateY(15px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .write-modal.active .write-paper { transform: scale(1) translateY(0); }
+
+    .paper-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid rgba(180,160,130,0.2);
+    }
+    .paper-datetime { color: #6b5d4f; }
+    .paper-datetime #writeDate {
+      font-family: "ZCOOL KuaiLe", sans-serif;
+      font-size: 17px;
+      letter-spacing: 1px;
+      color: #4a3d2f;
+    }
+    .paper-datetime #writeTime {
+      font-size: 12px;
+      color: #9a8d7f;
+      letter-spacing: 2px;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(107,93,79,0.1);
+      color: #6b5d4f;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .close-btn:active { background: rgba(107,93,79,0.2); transform: scale(0.92); }
+
+    .emotion-section { margin-bottom: 16px; }
+    .section-label {
+      font-size: 13px;
+      color: #9a8d7f;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    .emotion-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .emotion-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 12px 4px 10px;
+      border-radius: 14px;
+      border: 2px solid rgba(180,160,130,0.15);
+      background: rgba(255,255,255,0.4);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .emotion-btn .emo-star { width: 26px; height: 26px; transition: transform 0.25s; }
+    .emotion-btn .emo-label {
+      font-size: 12px;
+      color: #6b5d4f;
+      letter-spacing: 0.5px;
+    }
+    .emotion-btn:active { transform: scale(0.95); }
+    .emotion-btn.selected {
+      border-color: var(--emo-color);
+      background: rgba(255,255,255,0.7);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .emotion-btn.selected .emo-star { transform: scale(1.15) rotate(10deg); }
+    .emotion-btn.selected .emo-label { color: var(--emo-color); font-weight: 700; }
+
+    .text-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    #letterText {
+      width: 100%;
+      flex: 1;
+      min-height: 140px;
+      max-height: 40vh;
+      border: none;
+      background: transparent;
+      resize: none;
+      font-family: "Noto Serif SC", "STKaiti", "KaiTi", serif;
+      font-size: 15px;
+      line-height: 31px;
+      color: #3d2b1f;
+      outline: none;
+      padding: 4px 2px;
+    }
+    #letterText::placeholder { color: #c4b8a8; font-size: 14px; }
+
+    .fold-btn {
+      margin-top: 14px;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #d4a574, #c08850);
+      color: #fff;
+      font-family: "ZCOOL KuaiLe", sans-serif;
+      font-size: 16px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 14px rgba(192,136,80,0.3);
+    }
+    .fold-btn:active { transform: scale(0.97); }
+    .fold-btn:disabled {
+      opacity: 0.4;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* View Modal */
+    .view-modal { background: rgba(15,12,22,0.7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .view-container {
+      width: min(640px, 92vw);
+      max-height: 85vh;
+      background: linear-gradient(135deg, #1e1a28 0%, #251f33 100%);
+      border: 1px solid rgba(212,165,116,0.15);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transform: scale(0.92) translateY(15px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .view-modal.active .view-container { transform: scale(1) translateY(0); }
+    .view-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(245,230,211,0.08);
+    }
+    .view-header h2 {
+      font-family: "ZCOOL KuaiLe", sans-serif;
+      font-size: 18px;
+      color: #f5e6d3;
+      letter-spacing: 2px;
+    }
+    .view-header .close-btn {
+      background: rgba(245,230,211,0.08);
+      color: #f5e6d3;
+    }
+    .view-header .close-btn:active { background: rgba(245,230,211,0.15); }
+    .letters-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .letters-list::-webkit-scrollbar { width: 4px; }
+    .letters-list::-webkit-scrollbar-thumb { background: rgba(212,165,116,0.2); border-radius: 2px; }
+
+    .letter-card {
+      background: linear-gradient(135deg, #faf6ef, #f3ede2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--emo-color);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      opacity: 0;
+      transform: translateY(12px);
+      animation: cardIn 0.4s ease forwards;
+    }
+    @keyframes cardIn { to { opacity: 1; transform: translateY(0); } }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .card-date-row { display: flex; align-items: center; gap: 8px; }
+    .card-star { width: 18px; height: 18px; flex-shrink: 0; }
+    .card-date { font-size: 12px; color: #9a8d7f; font-variant-numeric: tabular-nums; }
+    .card-emotion {
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 10px;
+      background: var(--emo-color);
+      color: #fff;
+      letter-spacing: 0.5px;
+    }
+    .card-content {
+      font-size: 14px;
+      color: #3d2b1f;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .card-content::-webkit-scrollbar { width: 3px; }
+    .card-content::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 2px; }
+    .card-resolution {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(150,130,100,0.2);
+    }
+    .resolution-label {
+      font-size: 11px;
+      color: #9a8d7f;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .resolution-label::before {
+      content: '✦';
+      color: var(--emo-color);
+      font-size: 10px;
+    }
+    .resolution-text {
+      font-size: 13px;
+      color: #5a4a3a;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(255,255,255,0.5);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .resolution-input {
+      width: 100%;
+      background: rgba(255,255,255,0.6);
+      border: 1px solid rgba(150,130,100,0.2);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+      color: #3d2b1f;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 44px;
+      outline: none;
+      line-height: 1.5;
+    }
+    .resolution-input:focus {
+      border-color: rgba(212,165,116,0.5);
+      background: rgba(255,255,255,0.8);
+    }
+    .resolution-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .res-btn {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .res-btn-save {
+      background: var(--emo-color);
+      color: #fff;
+    }
+    .res-btn-save:hover { opacity: 0.85; }
+    .res-btn-cancel {
+      background: rgba(150,130,100,0.15);
+      color: #9a8d7f;
+    }
+    .res-btn-cancel:hover { background: rgba(150,130,100,0.25); }
+    .res-btn-edit {
+      background: transparent;
+      color: #9a8d7f;
+      padding: 2px 8px;
+      font-size: 11px;
+      border: 1px solid rgba(150,130,100,0.2);
+    }
+    .res-btn-edit:hover { border-color: var(--emo-color); color: var(--emo-color); }
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: rgba(245,230,211,0.4);
+      text-align: center;
+    }
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+    .empty-state p { font-size: 14px; letter-spacing: 1px; line-height: 1.8; }
+
+    /* Fold Animation Overlay */
+    .fold-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(15,12,22,0.75);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fold-overlay.active { opacity: 1; pointer-events: auto; }
+    .fold-scene {
+      position: relative;
+      width: 200px;
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .paper-fold {
+      width: 72px;
+      height: 90px;
+      background:
+        repeating-linear-gradient(transparent, transparent 16px, rgba(180,160,130,0.15) 17px),
+        linear-gradient(135deg, #faf6ef, #f0e8d8);
+      border-radius: 3px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      position: absolute;
+      opacity: 0;
+    }
+    .paper-fold.folding { animation: foldPaper 0.8s cubic-bezier(0.55, 0, 0.45, 1) forwards; }
+    @keyframes foldPaper {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      25% { transform: scale(0.85) rotate(90deg); opacity: 0.95; }
+      50% { transform: scale(0.6) rotate(180deg); opacity: 0.8; border-radius: 20%; }
+      75% { transform: scale(0.4) rotate(270deg); opacity: 0.5; border-radius: 40%; }
+      100% { transform: scale(0.15) rotate(360deg); opacity: 0; border-radius: 50%; }
+    }
+    .star-fold {
+      position: absolute;
+      opacity: 0;
+      transform: scale(0);
+    }
+    .star-fold.appearing { animation: starAppear 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    @keyframes starAppear {
+      0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+      60% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .star-fold.dropping { animation: starDrop 0.9s cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+    @keyframes starDrop {
+      0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+      30% { transform: translateY(50px) scale(0.9) rotate(15deg); opacity: 1; }
+      60% { transform: translateY(120px) scale(0.6) rotate(30deg); opacity: 0.7; }
+      100% { transform: translateY(220px) scale(0.1) rotate(45deg); opacity: 0; }
+    }
+
+    /* ===== Heart Effect (想我) ===== */
+    .heart-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .heart-layer.missing { opacity: 1; }
+    .heart {
+      position: absolute;
+      top: -30px;
+      opacity: 0;
+      animation: heartFall var(--fall-dur, 4.2s) linear var(--fall-delay, 0s) infinite;
+    }
+    @keyframes heartFall {
+      0%   { transform: translate(0, -6vh) rotate(0deg) scale(0.85); opacity: 0; }
+      10%  { opacity: var(--o, 0.85); transform: translate(calc(var(--sway, 24px) * -0.4), 10vh) rotate(-12deg) scale(1.05); }
+      45%  { transform: translate(var(--sway, 24px), 48vh) rotate(12deg) scale(1); }
+      75%  { opacity: var(--o, 0.85); }
+      100% { transform: translate(calc(var(--sway, 24px) * -0.2), 112vh) rotate(-6deg) scale(0.9); opacity: 0; }
+    }
+
+    /* ===== Rain Effect ===== */
+    .rain-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .rain-layer.raining { opacity: 1; }
+    .raindrop {
+      position: absolute;
+      top: -40px;
+      width: 2.5px;
+      border-radius: 0 0 2px 2px;
+      background: linear-gradient(180deg, var(--rain-head, rgba(115,155,220,0.18)) 0%, var(--rain-tail, rgba(140,182,248,1)) 100%);
+      box-shadow: 0 0 4px var(--rain-glow, rgba(130,170,240,0.45));
+      opacity: 0;
+      animation: rainfall var(--fall-dur, 0.9s) linear var(--fall-delay, 0s) infinite;
+    }
+    @keyframes rainfall {
+      0%   { transform: translate(0, -6vh); opacity: 0; }
+      10%  { opacity: var(--o, 0.5); }
+      85%  { opacity: var(--o, 0.5); }
+      100% { transform: translate(-5vh, 112vh); opacity: calc(var(--o, 0.5) * 0.4); }
+    }
+
+    /* ===== Happy: Gold Star Rain & Meteors ===== */
+    .spark-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+    .spark-layer.fading { opacity: 0; }
+    .spark {
+      position: absolute;
+      top: -30px;
+      opacity: 0;
+      animation: sparkFall var(--fall-dur, 3s) linear var(--fall-delay, 0s) infinite;
+    }
+    @keyframes sparkFall {
+      0%   { transform: translate(0, -5vh) rotate(0deg); opacity: 0; }
+      8%   { opacity: var(--o, 0.9); }
+      50%  { transform: translate(calc(var(--sway, 24px) * -1), 52vh) rotate(190deg); }
+      82%  { opacity: var(--o, 0.9); }
+      100% { transform: translate(var(--sway, 24px), 108vh) rotate(400deg); opacity: 0; }
+    }
+    .meteor {
+      position: absolute;
+      width: var(--len, 130px);
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, rgba(250,235,180,0.95) 0%, rgba(250,235,180,0.35) 45%, rgba(250,235,180,0) 100%);
+      opacity: 0;
+      /* 循环流星：周期 6-9.5s，前 ~10% 时间飞行，其余时间等待下一轮 */
+      animation: meteorShootLoop var(--meteor-period, 7s) linear var(--meteor-delay, 0s) infinite;
+    }
+    .meteor::before {
+      content: '';
+      position: absolute;
+      left: -2px;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      background: #fdf3d0;
+      box-shadow: 0 0 8px 2px rgba(250,235,180,0.65);
+    }
+    @keyframes meteorShootLoop {
+      0%   { transform: translate(0, 0) rotate(215deg) scaleX(0.4); opacity: 0; }
+      2%   { opacity: 1; }
+      9%   { transform: translate(-46vw, 46vw) rotate(215deg) scaleX(1); opacity: 0.9; }
+      11%  { transform: translate(-46vw, 46vw) rotate(215deg) scaleX(1); opacity: 0; }
+      100% { transform: translate(-46vw, 46vw) rotate(215deg) scaleX(1); opacity: 0; }
+    }
+
+    /* ===== Angry: Red Rain（与难过同款雨滴，仅颜色为红） ===== */
+    .rage-layer {
+      /* 覆盖雨滴颜色变量：柔和红 */
+      --rain-head: rgba(225,120,105,0.18);
+      --rain-tail: rgba(240,150,135,1);
+      --rain-glow: rgba(230,130,115,0.45);
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    .rage-layer.raging { opacity: 1; }
+
+    /* ===== Onboarding（创建/加入瓶子） ===== */
+    .onboarding {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(15,12,22,0.92);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    }
+    .onboarding.active { opacity: 1; pointer-events: auto; }
+    .onboard-card {
+      width: min(380px, 90vw);
+      background: linear-gradient(135deg, #1e1a28 0%, #251f33 100%);
+      border: 1px solid rgba(212,165,116,0.2);
+      border-radius: 18px; padding: 32px 24px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+      transform: scale(0.92); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      text-align: center;
+    }
+    .onboarding.active .onboard-card { transform: scale(1); }
+    .onboard-title {
+      font-family: "ZCOOL KuaiLe", sans-serif;
+      font-size: 22px; color: #f5e6d3; letter-spacing: 2px; margin-bottom: 8px;
+    }
+    .onboard-sub { font-size: 13px; color: rgba(245,230,211,0.5); margin-bottom: 24px; line-height: 1.6; }
+    .onboard-input {
+      width: 100%; padding: 12px 14px; margin-bottom: 12px;
+      border-radius: 12px; border: 1.5px solid rgba(212,165,116,0.25);
+      background: rgba(245,240,232,0.06); color: #f5e6d3;
+      font-family: inherit; font-size: 15px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .onboard-input:focus { border-color: rgba(212,165,116,0.6); }
+    .onboard-input::placeholder { color: rgba(245,230,211,0.3); }
+    .onboard-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #d4a574, #c08850); color: #fff;
+      font-family: "ZCOOL KuaiLe", sans-serif; font-size: 16px; letter-spacing: 2px;
+      cursor: pointer; transition: all 0.2s; margin-bottom: 10px;
+      box-shadow: 0 4px 14px rgba(192,136,80,0.3);
+    }
+    .onboard-btn:active { transform: scale(0.97); }
+    .onboard-btn.secondary {
+      background: rgba(245,240,232,0.08); color: #f5e6d3;
+      border: 1.5px solid rgba(245,230,211,0.2); box-shadow: none;
+    }
+    .onboard-divider {
+      display: flex; align-items: center; gap: 12px; margin: 16px 0;
+      color: rgba(245,230,211,0.3); font-size: 12px;
+    }
+    .onboard-divider::before, .onboard-divider::after {
+      content: ''; flex: 1; height: 1px; background: rgba(245,230,211,0.1);
+    }
+    .invite-code-display {
+      font-family: "ZCOOL KuaiLe", monospace;
+      font-size: 36px; color: #d4a574; letter-spacing: 8px;
+      padding: 16px; margin: 16px 0;
+      background: rgba(212,165,116,0.1); border-radius: 12px;
+      border: 1.5px dashed rgba(212,165,116,0.3);
+    }
+    .onboard-error { color: #e74c3c; font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .onboard-hint { font-size: 12px; color: rgba(245,230,211,0.4); margin-top: 12px; line-height: 1.6; }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .menu-card { flex-direction: column; gap: 14px; }
+      .menu-btn { flex-direction: row; min-width: 180px; padding: 16px 24px; }
+      .emotion-btn { padding: 10px 2px 8px; }
+      .emotion-btn .emo-star { width: 22px; height: 22px; }
+      .emotion-btn .emo-label { font-size: 11px; }
+      .planet { width: 40px; height: 40px; top: 5%; right: 7%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sky Background -->
+  <div class="sky"></div>
+  <div class="stars-bg" id="starsBg"></div>
+  <div class="planet"></div>
+
+  <!-- DateTime -->
+  <div class="datetime">
+    <div class="date-text" id="dateText"></div>
+    <div class="time-text" id="timeText"></div>
+  </div>
+
+  <!-- Main Scene -->
+  <div class="scene" id="scene">
+    <div class="bottle-wrapper">
+      <div class="bottle-container" id="bottle">
+        <svg viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg" class="bottle-svg">
+          <defs>
+            <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(150,200,220,0.04)"/>
+              <stop offset="20%" stop-color="rgba(180,220,240,0.16)"/>
+              <stop offset="50%" stop-color="rgba(150,200,220,0.02)"/>
+              <stop offset="80%" stop-color="rgba(180,220,240,0.1)"/>
+              <stop offset="100%" stop-color="rgba(150,200,220,0.04)"/>
+            </linearGradient>
+            <linearGradient id="corkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#A0826D"/>
+              <stop offset="50%" stop-color="#8B7355"/>
+              <stop offset="100%" stop-color="#6B5340"/>
+            </linearGradient>
+            <radialGradient id="innerGlow" cx="50%" cy="78%" r="35%">
+              <stop offset="0%" stop-color="rgba(255,200,120,0.1)"/>
+              <stop offset="100%" stop-color="rgba(255,200,120,0)"/>
+            </radialGradient>
+            <radialGradient id="outerGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(200,160,100,0.06)"/>
+              <stop offset="100%" stop-color="rgba(200,160,100,0)"/>
+            </radialGradient>
+            <clipPath id="bottleClip">
+              <path d="M 50,65 L 50,175 Q 50,210 120,210 Q 190,210 190,175 L 190,65 Z"/>
+            </clipPath>
+          </defs>
+          <!-- Outer glow -->
+          <ellipse cx="120" cy="140" rx="130" ry="110" fill="url(#outerGlow)"/>
+          <!-- Shadow under bottle -->
+          <ellipse cx="120" cy="222" rx="72" ry="6" fill="rgba(0,0,0,0.18)"/>
+          <!-- Cork -->
+          <rect x="96" y="8" width="48" height="18" rx="4" fill="url(#corkGrad)"/>
+          <rect x="96" y="8" width="48" height="4" rx="4" fill="rgba(0,0,0,0.15)"/>
+          <!-- Bottle body -->
+          <path d="M 98,24 L 98,38 Q 98,48 110,54 L 50,64 L 50,175 Q 50,212 120,212 Q 190,212 190,175 L 190,64 L 130,54 Q 142,48 142,38 L 142,24 Z"
+                fill="url(#glassGrad)" stroke="rgba(150,200,220,0.22)" stroke-width="1"/>
+          <!-- Bottle mouth -->
+          <ellipse cx="120" cy="24" rx="22" ry="2.5" fill="rgba(150,200,220,0.08)" stroke="rgba(150,200,220,0.18)" stroke-width="0.8"/>
+          <!-- Inner glow -->
+          <g clip-path="url(#bottleClip)">
+            <rect x="44" y="55" width="152" height="160" fill="url(#innerGlow)"/>
+          </g>
+          <!-- Stars inside bottle -->
+          <g clip-path="url(#bottleClip)" id="bottleStars"></g>
+          <!-- Glass highlights -->
+          <path d="M 56,72 L 56,195" stroke="rgba(255,255,255,0.18)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <path d="M 184,72 L 184,150" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <!-- Bottom reflection -->
+          <ellipse cx="120" cy="207" rx="36" ry="3.5" fill="rgba(255,255,255,0.06)"/>
+        </svg>
+      </div>
+    </div>
+    <div class="star-count">瓶中有 <span id="starCount">0</span> 颗星星</div>
+    <div class="hint" id="hint">轻触瓶身</div>
+    <button class="shake-btn" id="shakeBtn">摇一摇 ✨</button>
+  </div>
+
+  <!-- Menu Overlay -->
+  <div class="overlay menu-overlay" id="menuOverlay">
+    <div class="menu-card">
+      <button class="menu-btn write-btn" id="writeBtn">
+        <span class="menu-icon">✎</span>
+        <span>写信</span>
+      </button>
+      <button class="menu-btn view-btn" id="viewBtn">
+        <span class="menu-icon">✦</span>
+        <span>查看信件</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Write Modal -->
+  <div class="modal write-modal" id="writeModal">
+    <div class="write-paper">
+      <div class="paper-header">
+        <div class="paper-datetime">
+          <div id="writeDate"></div>
+          <div id="writeTime"></div>
+        </div>
+        <button class="close-btn" id="closeWrite">&times;</button>
+      </div>
+      <div class="emotion-section">
+        <div class="section-label">今天的心情</div>
+        <div class="emotion-selector" id="emotionSelector"></div>
+      </div>
+      <div class="text-section">
+        <textarea id="letterText" placeholder="今天发生了什么……写下来，折成一颗星星。" maxlength="5000"></textarea>
+      </div>
+      <button class="fold-btn" id="foldBtn" disabled>折成星星 ✦</button>
+    </div>
+  </div>
+
+  <!-- View Modal -->
+  <div class="modal view-modal" id="viewModal">
+    <div class="view-container">
+      <div class="view-header">
+        <h2>瓶中信件</h2>
+        <button class="close-btn" id="closeView">&times;</button>
+      </div>
+      <div class="letters-list" id="lettersList"></div>
+    </div>
+  </div>
+
+  <!-- Fold Animation Overlay -->
+  <div class="fold-overlay" id="foldOverlay">
+    <div class="fold-scene">
+      <div class="paper-fold" id="paperFold"></div>
+      <div class="star-fold" id="starFold"></div>
+    </div>
+  </div>
+
+  <!-- Onboarding（创建/加入瓶子） -->
+  <div class="onboarding" id="onboarding">
+    <div class="onboard-card" id="onboardCard">
+      <!-- 内容由 JS 动态填充 -->
+    </div>
+  </div>
+
+  <script>
+    /* ===== Emotion Data ===== */
+    const EMOTIONS = [
+      { level: 1, label: '开心', color: '#F4D03F', dark: '#B7950B', light: '#F9E79F' },
+      { level: 2, label: '难过', color: '#5DADE2', dark: '#2874A6', light: '#AED6F1' },
+      { level: 3, label: '生气', color: '#E74C3C', dark: '#A93226', light: '#EC7063' },
+      { level: 4, label: '想我', color: '#FF69B4', dark: '#C71585', light: '#FFB6D5' },
+    ];
+
+    /* ===== Star SVG Generator ===== */
+    let starGradCounter = 0;
+    // 把情绪的 3 色阶转成 5 层面片色（情绪选择器按钮上的小星星用）
+    function emoToColors(emo) {
+      if (!emo) emo = EMOTIONS[0];
+      return { top: emo.light, light: emo.light, base: emo.color, dark: emo.dark, edge: emo.dark };
+    }
+    function createStarSVG(colors, size) {
+      size = size || 20;
+      if (!colors) colors = generateStarColors();
+      var faces = buildStarFaces(colors);
+      return '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg" class="star-svg">'
+        + faces
+        + '</svg>';
+    }
+
+    /* ===== Backend Config ===== */
+    var API_BASE = (function(){
+      var host = location.hostname || '';
+      if (host === 'localhost' || host === '127.0.0.1') return 'http://127.0.0.1:8000';
+      return location.origin;   // 部署时同源（前端由后端同机托管）
+    })();
+    var STATE_KEY = 'star_bottle_state_v2';    // {client_key, bottle_id, nickname, lastSyncAt}
+    var CACHE_KEY = 'star_bottle_letters_v2';  // 离线缓存的全量 letters
+    var PENDING_KEY = 'star_bottle_pending_v2'; // 待同步写操作队列
+    var APP_STATE = null;   // {client_key, bottle_id, nickname, lastSyncAt}
+
+    /* ===== Data Storage ===== */
+    var STORAGE_KEY = CACHE_KEY;
+    var letters = [];
+    try { letters = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { letters = []; }
+    function saveLetters() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(letters)); } catch(e) { console.error('保存失败'); }
+    }
+
+    /* ===== 身份与同步引擎 ===== */
+    function loadLocalState() {
+      try { return JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch(e) { return null; }
+    }
+    function saveLocalState(s) {
+      try { localStorage.setItem(STATE_KEY, JSON.stringify(s)); } catch(e) {}
+    }
+    function clientPrefix() {
+      return (APP_STATE && APP_STATE.client_key) ? APP_STATE.client_key.slice(0, 4) : 'local';
+    }
+    // id 种子兼容：从 "a3kf-1234567890" 提取数字部分
+    function idToSeed(id) {
+      if (typeof id === 'number') return id;
+      var n = parseInt(String(id).split('-').pop(), 10);
+      return isNaN(n) ? String(id).length * 7919 : n;
+    }
+    // 待同步写操作队列
+    function loadPending() {
+      try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch(e) { return []; }
+    }
+    function savePending(q) {
+      try { localStorage.setItem(PENDING_KEY, JSON.stringify(q)); } catch(e) {}
+    }
+    function queueSync(op, data) {
+      var q = loadPending();
+      q.push({ op: op, data: data, ts: Date.now() });
+      savePending(q);
+    }
+    // API 请求封装
+    function api(path, method, body) {
+      var opts = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+      if (APP_STATE && APP_STATE.client_key) opts.headers['X-Client-Key'] = APP_STATE.client_key;
+      if (body) opts.body = JSON.stringify(body);
+      return fetch(API_BASE + path, opts).then(function(r) {
+        if (!r.ok) throw new Error('API ' + r.status);
+        return r.json();
+      });
+    }
+    // 同步：把本地待处理的写操作推到服务端
+    function syncPush() {
+      if (!APP_STATE) return Promise.resolve();
+      var q = loadPending();
+      if (!q.length) return Promise.resolve();
+      var batch = q.slice();
+      return Promise.all(batch.map(function(item) {
+        if (item.op === 'create') {
+          return api('/api/bottles/' + APP_STATE.bottle_id + '/letters', 'POST', item.data).catch(function(){});
+        } else if (item.op === 'update') {
+          return api('/api/bottles/' + APP_STATE.bottle_id + '/letters/' + item.data.id, 'PATCH', { resolution: item.data.resolution }).catch(function(){});
+        }
+      })).then(function() {
+        // 清掉已处理的
+        var remaining = loadPending().slice(batch.length);
+        savePending(remaining);
+      });
+    }
+    // 同步：从服务端拉取增量
+    function syncPull() {
+      if (!APP_STATE) return Promise.resolve();
+      var since = APP_STATE.lastSyncAt || 0;
+      return api('/api/bottles/' + APP_STATE.bottle_id + '/poll?since=' + since).then(function(res) {
+        var changed = false;
+        // 合并新增
+        (res.new || []).forEach(function(remoteLetter) {
+          var exist = letters.find(function(l) { return l.id === remoteLetter.id; });
+          if (!exist) { letters.push(remoteLetter); changed = true; }
+        });
+        // 合并 resolution 变更
+        (res.changed || []).forEach(function(remoteLetter) {
+          var local = letters.find(function(l) { return l.id === remoteLetter.id; });
+          if (local && local.resolution !== remoteLetter.resolution) {
+            local.resolution = remoteLetter.resolution;
+            changed = true;
+          }
+        });
+        APP_STATE.lastSyncAt = res.server_time || Date.now();
+        saveLocalState(APP_STATE);
+        if (changed) { saveLetters(); onLettersChanged(); }
+      }).catch(function(){});
+    }
+    // 远端数据变化时刷新视图
+    function onLettersChanged() {
+      // 如果列表打开则刷新
+      if (document.getElementById('viewModal').classList.contains('active')) {
+        renderLettersList();
+      }
+      // 重新生成星星（瓶子场景）
+      initPhysicsStars();
+    }
+    // 同步循环
+    var syncTimer = null;
+    function startSync() {
+      if (syncTimer) clearInterval(syncTimer);
+      // 立即同步一次
+      syncPush().then(syncPull);
+      // 每3秒轮询
+      syncTimer = setInterval(function() {
+        syncPush().then(syncPull);
+      }, 3000);
+    }
+
+    /* ===== Date/Time ===== */
+    var weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+    function formatDate(d) {
+      return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 ' + weekdays[d.getDay()];
+    }
+    function formatTime(d) {
+      var h = String(d.getHours()).padStart(2,'0');
+      var m = String(d.getMinutes()).padStart(2,'0');
+      return h + ':' + m;
+    }
+    function formatDateShort(ts) {
+      var d = new Date(ts);
+      return (d.getMonth()+1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    }
+    function updateDateTime() {
+      var now = new Date();
+      document.getElementById('dateText').textContent = formatDate(now);
+      document.getElementById('timeText').textContent = formatTime(now);
+      document.getElementById('writeDate').textContent = formatDate(now);
+      document.getElementById('writeTime').textContent = formatTime(now);
+    }
+
+    /* ===== Background Stars ===== */
+    function createBgStars() {
+      var container = document.getElementById('starsBg');
+      var count = 70;
+      for (var i = 0; i < count; i++) {
+        var star = document.createElement('div');
+        star.className = 'bg-star';
+        star.style.left = (Math.random() * 100) + '%';
+        star.style.top = (Math.random() * 100) + '%';
+        star.style.setProperty('--delay', (Math.random() * 3) + 's');
+        star.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+        star.style.setProperty('--max-op', (0.3 + Math.random() * 0.5));
+        var s = 1 + Math.random() * 2.5;
+        star.style.width = s + 'px';
+        star.style.height = s + 'px';
+        container.appendChild(star);
+      }
+    }
+
+    /* ===== Random Color Helpers ===== */
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function randomColor(baseHue, hueVar, satMin, satMax, lightMin, lightMax) {
+      var h = baseHue + randomInt(-hueVar, hueVar);
+      var s = randomInt(satMin, satMax);
+      var l = randomInt(lightMin, lightMax);
+      return 'hsl(' + h + ',' + s + '%,' + l + '%)';
+    }
+    // 全随机色相，与情绪无关；传 seed 则基于种子稳定（旧数据迁移用）
+    function generateStarColors(seed) {
+      var h, s, l;
+      if (seed !== undefined) {
+        h = Math.floor(seededRandom(seed) * 360);
+        s = 72 + Math.floor(seededRandom(seed + 1) * 23);
+        l = 45 + Math.floor(seededRandom(seed + 2) * 15);
+      } else {
+        h = randomInt(0, 359);
+        s = randomInt(72, 95);
+        l = randomInt(45, 60);
+      }
+      function hsl(dl, ds) {
+        var ll = Math.max(6, Math.min(92, l + dl));
+        var ss = Math.max(20, Math.min(100, s + (ds || 0)));
+        return 'hsl(' + h + ',' + ss + '%,' + ll + '%)';
+      }
+      return {
+        top:   hsl(18, -6),   // 中心凸起面 - 最亮
+        light: hsl(9,  -3),   // 受光三角面
+        base:  hsl(0),        // 底色
+        dark:  hsl(-14, 2),   // 背光三角面
+        edge:  hsl(-26, 6)    // 边缘轮廓 - 最深
+      };
+    }
+
+    /* ===== 3D Origami Star Facets ===== */
+    // 纸折幸运星的几何面片：中心凸起五边形 + 5 个亮瓣 + 5 个暗瓣 + 折痕/脊线
+    function buildStarFaces(c) {
+      var tips   = ['50,8','89.9,37.1','74.7,83.9','25.3,83.9','10.1,37.1'];   // 外尖角
+      var notchs = ['61.8,33.8','69.0,56.2','50,70','31.0,56.2','38.2,33.8'];  // 凹点
+      var inner  = ['50,30.5','65.96,42.14','59.88,60.86','40.12,60.86','34.04,42.14']; // 中心五边形顶点
+      var h = '';
+      // 1. 兜底轮廓（防止面片之间露缝）
+      h += '<path d="M 50,8 L 61.8,33.8 L 89.9,37.1 L 69.0,56.2 L 74.7,83.9 L 50,70 L 25.3,83.9 L 31.0,56.2 L 10.1,37.1 L 38.2,33.8 Z" '
+         + 'fill="' + c.base + '" stroke="' + c.edge + '" stroke-width="1.6" stroke-linejoin="round"/>';
+      // 2. 五个瓣：每个由亮面(内顶点→尖角→左凹点) + 暗面(尖角→右凹点→内顶点) 组成
+      for (var i = 0; i < 5; i++) {
+        var prev = (i + 4) % 5;
+        h += '<polygon points="' + inner[i] + ' ' + tips[i] + ' ' + notchs[prev] + '" fill="' + c.light + '"/>';
+        h += '<polygon points="' + tips[i] + ' ' + notchs[i] + ' ' + inner[i] + '" fill="' + c.dark + '"/>';
+      }
+      // 3. 中心凸起五边形（顶面，最亮）
+      h += '<polygon points="' + inner.join(' ') + '" fill="' + c.top + '"/>';
+      // 4. 折痕：中心五边形边缘 - 暗线
+      h += '<polygon points="' + inner.join(' ') + '" fill="none" stroke="rgba(0,0,0,0.22)" stroke-width="1" stroke-linejoin="round"/>';
+      // 5. 脊线：内顶点→外尖角，白色高光折线
+      h += '<path d="M 50,30.5 L 50,8 M 65.96,42.14 L 89.9,37.1 M 59.88,60.86 L 74.7,83.9 M 40.12,60.86 L 25.3,83.9 M 34.04,42.14 L 10.1,37.1" '
+         + 'stroke="rgba(255,255,255,0.28)" stroke-width="1" fill="none"/>';
+      // 6. 顶部小光晕（内缩五边形，增加球面凸起感）
+      h += '<polygon points="50,39.5 56.38,44.16 53.95,51.64 46.05,51.64 43.62,44.16" fill="rgba(255,255,255,0.20)"/>';
+      return h;
+    }
+
+    /* ===== 2D Physics Engine for Bottle Stars =====
+       星星受重力下落、互相碰撞、堆叠在瓶底，不再钉在固定位置 */
+    var activeStars = [];      // 正在物理模拟的星星
+    var pendingStars = [];     // 等待从瓶口掉落的星星
+    var physRunning = false;
+    var physRaf = null;
+    var physLast = 0;
+    var releaseAccum = 0;
+
+    // 瓶子内壁几何（SVG viewBox 240x260 坐标系）
+    var BOTTLE = {
+      left: 52, right: 188,    // 瓶身内壁 x 范围
+      mouthY: 58,              // 瓶口上界（防止星星堆出瓶外）
+      bottomY: function(x) {   // 底部弧线（抛物线近似）
+        var t = (x - 120) / 70;
+        return 212 - 37 * t * t;
+      }
+    };
+    var PHYS = { gravity: 620, restitution: 0.4, friction: 0.88, drag: 0.992 };
+
+    function seededRandom(seed) {
+      var x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    }
+
+    // 星星尺寸随总数自适应：少时大颗清晰，多时变小以全部真实堆进瓶肚
+    function starSizeForTotal(total) {
+      if (total <= 30) return { min: 17, max: 27 };
+      if (total <= 60) return { min: 14, max: 22 };
+      if (total <= 100) return { min: 11, max: 17 };
+      return { min: 9, max: 13 };
+    }
+
+    function makeStarData(idx, entering) {
+      var seedBase = idToSeed((letters[idx] && letters[idx].id) || (idx * 7919));
+      var sr = function(offset) { return seededRandom(seedBase + offset); };
+      var sz = starSizeForTotal(letters.length);
+      var baseSize = sz.min + sr(4) * (sz.max - sz.min);
+      return {
+        x: entering ? (108 + Math.random() * 24) : (108 + sr(1) * 24),
+        y: entering ? 12 : 12,
+        vx: entering ? (Math.random() - 0.5) * 60 : (sr(7) - 0.5) * 60,
+        vy: 0,
+        r: baseSize / 2,
+        rot: sr(3) * 360,
+        rotV: (sr(8) - 0.5) * 150,
+        scale: baseSize / 100,
+        colors: (letters[idx] && letters[idx].starColors) || generateStarColors(seedBase),
+        el: null
+      };
+    }
+
+    function buildStarDom(data, idx) {
+      var container = document.getElementById('bottleStars');
+      var g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'phys-star');
+      var inner = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      inner.setAttribute('class', 'star-inner');
+      var d = Math.abs(Math.sin(idx * 2.7));
+      var dur = 3.2 + Math.abs(Math.cos(idx * 1.7)) * 2.5;
+      inner.setAttribute('style', 'animation-delay:' + (d * -4) + 's;animation-duration:' + dur + 's');
+      inner.innerHTML = '<path d="M 50,10 L 61.8,35.8 L 89.9,39.1 L 69.0,58.2 L 74.7,85.9 L 50,72 L 25.3,85.9 L 31.0,58.2 L 10.1,39.1 L 38.2,35.8 Z" '
+        + 'fill="rgba(0,0,0,0.22)" transform="translate(1.5,2.5)"/>'
+        + buildStarFaces(data.colors);
+      g.appendChild(inner);
+      container.appendChild(g);
+      data.el = g;
+    }
+
+    // 边界约束：瓶壁 / 瓶颈漏斗 / 底部弧 / 瓶口上界
+    // 在积分后和碰撞迭代后都要调用，防止星星被推挤出瓶壁
+    function applyBounds(s, dt, REST, FRIC, G) {
+      var r = s.r;
+      // 瓶颈 & 瓶肩漏斗约束（y<66 区域）
+      if (s.y < 66) {
+        var xl, xr;
+        if (s.y < 38) { xl = 98; xr = 142; }
+        else if (s.y < 64) { var k = (s.y - 38) / 26; xl = 98 - 48 * k; xr = 142 + 48 * k; }
+        else { xl = 50; xr = 190; }
+        if (s.x < xl + r) { s.x = xl + r; if (s.vx < 0) s.vx = -s.vx * REST; }
+        if (s.x > xr - r) { s.x = xr - r; if (s.vx > 0) s.vx = -s.vx * REST; }
+      }
+      // 左右瓶壁
+      if (s.x < BOTTLE.left + r) { s.x = BOTTLE.left + r; if (s.vx < 0) s.vx = -s.vx * REST; }
+      if (s.x > BOTTLE.right - r) { s.x = BOTTLE.right - r; if (s.vx > 0) s.vx = -s.vx * REST; }
+      // 底部弧壁
+      var by = BOTTLE.bottomY(s.x);
+      if (s.y + r > by) {
+        s.y = by - r;
+        // 强冲击才反弹，低速直接吸附（避免重力每帧累积造成的微振荡）
+        if (s.vy > 12) { s.vy = -s.vy * REST; s.rotV += (Math.random() - 0.5) * 60; }
+        else { s.vy = 0; s.vx *= 0.85; }   // 吸附 + 抓地
+        s.vx *= FRIC;
+        // 弧面切向重力：让星星自然滑向瓶底中央（静止时无力，不会永动）
+        var slope = -74 * (s.x - 120) / 4900;
+        var tang = slope / Math.sqrt(1 + slope * slope);
+        s.vx += G * tang * dt * 0.2;
+      }
+      // 瓶口上界（防止堆出瓶外）
+      if (s.y - r < BOTTLE.mouthY) { s.y = BOTTLE.mouthY + r; if (s.vy < 0) s.vy = 0; }
+    }
+
+    function physicsStep(dt) {
+      // 每帧以约 45 颗/秒 的速率把待掉落的星星送入瓶口（"倒星星"效果）
+      releaseAccum += dt * 45;
+      var cnt = Math.floor(releaseAccum);
+      releaseAccum -= cnt;
+      while (cnt-- > 0 && pendingStars.length) {
+        var ps = pendingStars.shift();
+        activeStars.push(ps);
+        buildStarDom(ps, activeStars.length - 1);
+      }
+
+      var n = activeStars.length;
+      if (!n) {
+        // 瓶中无星且无待掉落星星 → 休眠引擎（空瓶不空转）
+        if (!pendingStars.length) physRunning = false;
+        return;
+      }
+      var G = PHYS.gravity, REST = PHYS.restitution, FRIC = PHYS.friction;
+      var dragF = Math.pow(PHYS.drag, dt * 60);
+      var i, j;
+
+      // 1) 积分：重力、阻力、位移、旋转
+      for (i = 0; i < n; i++) {
+        var s = activeStars[i];
+        s.vy += G * dt;
+        s.vx *= dragF; s.vy *= dragF;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.rot += s.rotV * dt;
+        s.rotV *= Math.pow(0.985, dt * 60);
+        applyBounds(s, dt, REST, FRIC, G);
+      }
+
+      // 2) 星星间碰撞：位置分离 + 弹性速度交换（3 次迭代保证稳定堆叠）
+      for (var iter = 0; iter < 3; iter++) {
+        for (i = 0; i < n; i++) {
+          var a = activeStars[i];
+          for (j = i + 1; j < n; j++) {
+            var b = activeStars[j];
+            var dx = b.x - a.x, dy = b.y - a.y;
+            var minD = a.r + b.r;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= minD * minD || d2 < 0.0001) continue;
+            var d = Math.sqrt(d2);
+            var nx = dx / d, ny = dy / d;
+            var overlap = minD - d;
+            var wa = b.r / (a.r + b.r), wb = a.r / (a.r + b.r);
+            a.x -= nx * overlap * wa; a.y -= ny * overlap * wa;
+            b.x += nx * overlap * wb; b.y += ny * overlap * wb;
+            var na = a.vx * nx + a.vy * ny, nb = b.vx * nx + b.vy * ny;
+            var relV = na - nb;
+            if (relV > 0) {
+              if (relV < 20) {
+                // 静置接触：两星法向速度绝对清零（整堆逐层静止，不随重力累积）
+                a.vx -= na * nx; a.vy -= na * ny;
+                b.vx -= nb * nx; b.vy -= nb * ny;
+              } else {
+                // 高速冲击：弹性反弹
+                var imp = (1 + REST) * relV * 0.5;
+                a.vx -= imp * nx; a.vy -= imp * ny;
+                b.vx += imp * nx; b.vy += imp * ny;
+                a.rotV += (Math.random() - 0.5) * 26;
+                b.rotV += (Math.random() - 0.5) * 26;
+              }
+            }
+          }
+        }
+        // 每次迭代后重新约束，防止碰撞分离把星星推出瓶壁
+        for (i = 0; i < n; i++) applyBounds(activeStars[i], dt, REST, FRIC, G);
+      }
+
+      // 3) 静止化：速度低于阈值即停，避免微抖（阈值覆盖单帧重力增量）
+      for (i = 0; i < n; i++) {
+        var st = activeStars[i];
+        if (Math.abs(st.vx) < 8) st.vx = 0;
+        if (Math.abs(st.vy) < 12) st.vy = 0;
+        if (Math.abs(st.rotV) < 0.5) st.rotV = 0;
+      }
+
+      // 4) 引擎休眠：全部星星静止且无待掉落星星时停掉 rAF 循环，
+      //    避免写信打字时后台空转烧 CPU（星星越多卡顿越明显的根因）
+      if (!pendingStars.length) {
+        var calm = true;
+        for (i = 0; i < n; i++) {
+          if (activeStars[i].vx !== 0 || activeStars[i].vy !== 0 || activeStars[i].rotV !== 0) { calm = false; break; }
+        }
+        if (calm) {
+          physRunning = false;
+          renderPhysStars();
+          return;
+        }
+      }
+    }
+
+    var starCountEl = null;
+    function renderPhysStars() {
+      var n = activeStars.length;
+      for (var i = 0; i < n; i++) {
+        var s = activeStars[i];
+        s.el.setAttribute('transform', 'translate(' + s.x + ',' + s.y + ') rotate(' + s.rot + ') scale(' + s.scale + ')');
+      }
+      if (!starCountEl) starCountEl = document.getElementById('starCount');
+      var total = letters.length;
+      if (starCountEl && +starCountEl.textContent !== total) starCountEl.textContent = total;
+    }
+
+    function startPhysics() {
+      if (physRunning) return;
+      physRunning = true;
+      physLast = performance.now();
+      function loop(now) {
+        var dt = Math.min(0.033, (now - physLast) / 1000);
+        physLast = now;
+        physicsStep(dt);
+        renderPhysStars();
+        if (physRunning) physRaf = requestAnimationFrame(loop);
+      }
+      physRaf = requestAnimationFrame(loop);
+    }
+
+    function initPhysicsStars() {
+      document.getElementById('bottleStars').innerHTML = '';
+      activeStars = [];
+      pendingStars = [];
+      releaseAccum = 0;
+      for (var i = 0; i < letters.length; i++) {
+        pendingStars.push(makeStarData(i, false));
+      }
+      startPhysics();
+    }
+
+    // 写新信后：新星星直接从瓶口掉入（配合折纸动画）
+    function addNewStar(idx) {
+      var s = makeStarData(idx, true);
+      activeStars.push(s);
+      buildStarDom(s, activeStars.length - 1);
+      startPhysics();   // 唤醒引擎
+    }
+
+    // 摇晃：给所有星星随机冲量，让它们在瓶内乱撞后重新堆好
+    function shakeStars() {
+      activeStars.forEach(function(s) {
+        s.vx += (Math.random() - 0.5) * 720;
+        s.vy -= 180 + Math.random() * 420;
+        s.rotV += (Math.random() - 0.5) * 460;
+      });
+      startPhysics();   // 唤醒引擎
+    }
+
+    /* ===== Rain Effect ===== */
+    // 选中「难过」开始下雨；选中其它心情或信纸关闭/保存后停雨
+    var rainLayer = null;
+    var rainClearTimer = null;
+    function createRainLayer() {
+      var layer = document.createElement('div');
+      layer.className = 'rain-layer';
+      var count = 48;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < count; i++) {
+        var drop = document.createElement('div');
+        drop.className = 'raindrop';
+        drop.style.left = (Math.random() * 100) + '%';
+        drop.style.height = (12 + Math.random() * 16) + 'px';
+        drop.style.setProperty('--fall-dur', (0.72 + Math.random() * 0.68).toFixed(2) + 's');
+        // 负延迟：一开场就是满屏雨，无需等雨滴陆续出现
+        drop.style.setProperty('--fall-delay', (-Math.random() * 1.4).toFixed(2) + 's');
+        drop.style.setProperty('--o', (0.7 + Math.random() * 0.3).toFixed(2));
+        frag.appendChild(drop);
+      }
+      layer.appendChild(frag);
+      document.body.appendChild(layer);
+      return layer;
+    }
+    function startRain() {
+      if (rainClearTimer) { clearTimeout(rainClearTimer); rainClearTimer = null; }
+      if (!rainLayer) rainLayer = createRainLayer();
+      if (!rainLayer.classList.contains('raining')) rainLayer.classList.add('raining');
+    }
+    function stopRain() {
+      if (!rainLayer) return;
+      rainLayer.classList.remove('raining');
+      if (rainClearTimer) clearTimeout(rainClearTimer);
+      // 等渐隐动画播完再清掉 DOM
+      rainClearTimer = setTimeout(function() {
+        if (rainLayer && !rainLayer.classList.contains('raining')) {
+          rainLayer.remove();
+          rainLayer = null;
+        }
+        rainClearTimer = null;
+      }, 1000);
+    }
+
+    /* ===== Heart Effect Engine (想我) ===== */
+    // 选中「想我」时飘粉色爱心，持续到写完/关闭信纸
+    var heartLayer = null;
+    var heartClearTimer = null;
+    function heartSVG(size, colors) {
+      size = size || 18;
+      return '<svg viewBox="0 0 32 32" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="hg" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="' + colors.light + '"/><stop offset="100%" stop-color="' + colors.dark + '"/></linearGradient></defs><path d="M16 28.5C16 28.5 3 20.5 3 12.5 3 7.8 6.8 4 11.5 4 13.8 4 15.9 4.9 17 6.6 18.1 4.9 20.2 4 22.5 4 27.2 4 31 7.8 31 12.5 31 20.5 18 28.5 16 28.5Z" fill="url(#hg)" filter="drop-shadow(0 0 2px ' + colors.base + ')"/></svg>';
+    }
+    function pinkColors() {
+      var base = 330 + Math.floor(Math.random() * 18);   // 粉红相
+      function hcl(l) { return 'hsl(' + base + ',' + (75 + Math.floor(Math.random() * 20)) + '%,' + l + '%)'; }
+      return { light: hcl(82), base: hcl(62), dark: hcl(48) };
+    }
+    function createHeartLayer() {
+      var layer = document.createElement('div');
+      layer.className = 'heart-layer';
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < 36; i++) {
+        var h = document.createElement('div');
+        h.className = 'heart';
+        var size = 14 + Math.random() * 10;
+        h.style.left = (Math.random() * 100) + '%';
+        h.style.setProperty('--fall-dur', (3.5 + Math.random() * 1.6).toFixed(2) + 's');
+        h.style.setProperty('--fall-delay', (-Math.random() * 2.0).toFixed(2) + 's');
+        h.style.setProperty('--o', (0.65 + Math.random() * 0.35).toFixed(2));
+        h.style.setProperty('--sway', (18 + Math.random() * 32).toFixed(0) + 'px');
+        h.innerHTML = heartSVG(Math.round(size), pinkColors());
+        frag.appendChild(h);
+      }
+      layer.appendChild(frag);
+      document.body.appendChild(layer);
+      return layer;
+    }
+    function startHearts() {
+      if (heartClearTimer) { clearTimeout(heartClearTimer); heartClearTimer = null; }
+      if (!heartLayer) heartLayer = createHeartLayer();
+      if (!heartLayer.classList.contains('missing')) heartLayer.classList.add('missing');
+    }
+    function stopHearts() {
+      if (!heartLayer) return;
+      heartLayer.classList.remove('missing');
+      if (heartClearTimer) clearTimeout(heartClearTimer);
+      heartClearTimer = setTimeout(function() {
+        if (heartLayer && !heartLayer.classList.contains('missing')) {
+          heartLayer.remove();
+          heartLayer = null;
+        }
+        heartClearTimer = null;
+      }, 1000);
+    }
+
+    /* ===== Happy Effect: Gold Star Rain + Meteors ===== */
+    // 选中「开心」撒一阵金色星星，伴随流星划过，约 4.5s 自然结束
+    var sparkLayer = null;
+    var sparkTimers = [];
+    function goldColors() {
+      var base = 44 + Math.floor(Math.random() * 8);   // 金色相 44-51
+      function hcl(l) { return 'hsl(' + base + ',' + (72 + Math.floor(Math.random() * 18)) + '%,' + l + '%)'; }
+      return { top: hcl(84), light: hcl(76), base: hcl(62), dark: hcl(50), edge: hcl(42) };
+    }
+    function createSparkLayer() {
+      var layer = document.createElement('div');
+      layer.className = 'spark-layer';
+      var frag = document.createDocumentFragment();
+      // 26 颗金色小星星：旋转飘落 + 左右轻摆
+      for (var i = 0; i < 26; i++) {
+        var sp = document.createElement('div');
+        sp.className = 'spark';
+        var size = 10 + Math.random() * 8;
+        sp.style.left = (Math.random() * 100) + '%';
+        sp.style.width = size + 'px';
+        sp.style.height = size + 'px';
+        sp.style.setProperty('--fall-dur', (2.6 + Math.random() * 1.4).toFixed(2) + 's');
+        sp.style.setProperty('--fall-delay', (-Math.random() * 1.2).toFixed(2) + 's');
+        sp.style.setProperty('--o', (0.6 + Math.random() * 0.4).toFixed(2));
+        sp.style.setProperty('--sway', (14 + Math.random() * 26).toFixed(0) + 'px');
+        sp.innerHTML = createStarSVG(goldColors(), Math.round(size));
+        frag.appendChild(sp);
+      }
+      // 6 颗循环流星：随机周期 6-9.5s，负延迟错开分布，持续划过
+      for (var m = 0; m < 6; m++) {
+        var mt = document.createElement('div');
+        mt.className = 'meteor';
+        mt.style.top = (4 + Math.random() * 26) + '%';
+        mt.style.left = (42 + Math.random() * 52) + '%';
+        mt.style.setProperty('--len', (100 + Math.random() * 60).toFixed(0) + 'px');
+        var period = 6 + Math.random() * 3.5;
+        mt.style.setProperty('--meteor-period', period.toFixed(2) + 's');
+        mt.style.setProperty('--meteor-delay', (-(Math.random() * period)).toFixed(2) + 's');
+        frag.appendChild(mt);
+      }
+      layer.appendChild(frag);
+      document.body.appendChild(layer);
+      return layer;
+    }
+    function clearSparkTimers() {
+      sparkTimers.forEach(clearTimeout);
+      sparkTimers = [];
+    }
+    function startHappyBurst() {
+      stopHappyBurst();
+      sparkLayer = createSparkLayer();
+      // 持续型：星星循环飘落 + 流星循环划过，直到切换情绪或关闭信纸
+    }
+    function stopHappyBurst() {
+      clearSparkTimers();
+      if (sparkLayer) { sparkLayer.remove(); sparkLayer = null; }
+    }
+
+    /* ===== Angry Effect: Red Rain ===== */
+    var rageLayer = null;
+    var rageClearTimer = null;
+    function createRageLayer() {
+      var layer = document.createElement('div');
+      layer.className = 'rage-layer';
+      var frag = document.createDocumentFragment();
+      // 参数与难过蓝雨完全一致：48 滴、2.5px 宽、同速同轨迹
+      for (var i = 0; i < 48; i++) {
+        var drop = document.createElement('div');
+        drop.className = 'raindrop';
+        drop.style.left = (Math.random() * 100) + '%';
+        drop.style.height = (12 + Math.random() * 16) + 'px';
+        drop.style.setProperty('--fall-dur', (0.72 + Math.random() * 0.68).toFixed(2) + 's');
+        drop.style.setProperty('--fall-delay', (-(Math.random() * 1.4)).toFixed(2) + 's');
+        drop.style.setProperty('--o', (0.7 + Math.random() * 0.3).toFixed(2));
+        frag.appendChild(drop);
+      }
+      layer.appendChild(frag);
+      document.body.appendChild(layer);
+      return layer;
+    }
+    function startRageRain() {
+      if (rageClearTimer) { clearTimeout(rageClearTimer); rageClearTimer = null; }
+      if (!rageLayer) rageLayer = createRageLayer();
+      if (!rageLayer.classList.contains('raging')) rageLayer.classList.add('raging');
+    }
+    function stopRageRain() {
+      if (!rageLayer) return;
+      rageLayer.classList.remove('raging');
+      if (rageClearTimer) clearTimeout(rageClearTimer);
+      rageClearTimer = setTimeout(function() {
+        if (rageLayer && !rageLayer.classList.contains('raging')) {
+          rageLayer.remove();
+          rageLayer = null;
+        }
+        rageClearTimer = null;
+      }, 800);
+    }
+
+    /* ===== Emotion Selector ===== */
+    var selectedEmotion = null;
+    function renderEmotionSelector() {
+      var container = document.getElementById('emotionSelector');
+      container.innerHTML = '';
+      EMOTIONS.forEach(function(emo) {
+        var btn = document.createElement('div');
+        btn.className = 'emotion-btn';
+        btn.style.setProperty('--emo-color', emo.color);
+        btn.dataset.level = emo.level;
+        btn.innerHTML = createStarSVG(emoToColors(emo), 26) + '<span class="emo-label">' + emo.label + '</span>';
+        btn.addEventListener('click', function() {
+          document.querySelectorAll('.emotion-btn').forEach(function(b) { b.classList.remove('selected'); });
+          btn.classList.add('selected');
+          selectedEmotion = emo;
+          updateFoldBtn();
+          // 特效：难过=持续下雨；开心=金星雨+流星；生气=红星雨；想我=持续飘爱心
+          if (emo.label === '难过') startRain();
+          else stopRain();
+          if (emo.label === '开心') startHappyBurst();
+          else stopHappyBurst();
+          if (emo.label === '生气') startRageRain();
+          else stopRageRain();
+          if (emo.label === '想我') startHearts();
+          else stopHearts();
+        });
+        container.appendChild(btn);
+      });
+    }
+    function updateFoldBtn() {
+      var text = document.getElementById('letterText').value.trim();
+      var btn = document.getElementById('foldBtn');
+      btn.disabled = !selectedEmotion || !text;
+    }
+
+    /* ===== Modal Control ===== */
+    function openMenu() {
+      document.getElementById('menuOverlay').classList.add('active');
+    }
+    function closeMenu() {
+      document.getElementById('menuOverlay').classList.remove('active');
+    }
+    function openWriteModal() {
+      closeMenu();
+      selectedEmotion = null;
+      document.getElementById('letterText').value = '';
+      document.querySelectorAll('.emotion-btn').forEach(function(b) { b.classList.remove('selected'); });
+      updateFoldBtn();
+      var now = new Date();
+      document.getElementById('writeDate').textContent = formatDate(now);
+      document.getElementById('writeTime').textContent = formatTime(now);
+      document.getElementById('writeModal').classList.add('active');
+      setTimeout(function() { document.getElementById('letterText').focus(); }, 400);
+    }
+    function closeWriteModal() {
+      document.getElementById('writeModal').classList.remove('active');
+      // 信纸关闭（无论保存还是取消），全部情绪特效随之停止
+      stopRain();
+      stopHearts();
+      stopHappyBurst();
+      stopRageRain();
+    }
+    function openViewModal() {
+      closeMenu();
+      renderLettersList();
+      document.getElementById('viewModal').classList.add('active');
+    }
+    function closeViewModal() {
+      document.getElementById('viewModal').classList.remove('active');
+    }
+
+    /* ===== Letters List ===== */
+    function renderLettersList() {
+      var container = document.getElementById('lettersList');
+      container.innerHTML = '';
+      if (letters.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">☆</div><p>瓶子里还没有星星</p><p>去写第一封信吧 ✦</p></div>';
+        return;
+      }
+      var sorted = letters.slice().reverse();
+      sorted.forEach(function(letter, idx) {
+        var emo = emotionByLabel(letter.emotionLabel);
+        var emoColor = emo ? emo.color : ((letter.starColors && letter.starColors.base) || '#F4D03F');
+        var card = document.createElement('div');
+        card.className = 'letter-card';
+        card.style.setProperty('--emo-color', emoColor);
+        card.style.animationDelay = (idx * 0.04) + 's';
+
+        var hasResolution = letter.resolution && letter.resolution.trim();
+        var resolutionHTML = '';
+        var lid = "'" + String(letter.id) + "'";
+        if (hasResolution) {
+          resolutionHTML =
+            '<div class="card-resolution">' +
+              '<div class="resolution-label">情绪是怎么消解的</div>' +
+              '<div class="resolution-text">' + escapeHTML(letter.resolution) + '</div>' +
+              '<div class="resolution-actions">' +
+                '<button class="res-btn res-btn-edit" onclick="editResolution(' + lid + ', this)">编辑</button>' +
+              '</div>' +
+            '</div>';
+        } else {
+          resolutionHTML =
+            '<div class="card-resolution">' +
+              '<div class="resolution-label">情绪是怎么消解的</div>' +
+              '<textarea class="resolution-input" placeholder="写下这个情绪后来是怎么消失的..." rows="2"></textarea>' +
+              '<div class="resolution-actions">' +
+                '<button class="res-btn res-btn-save" onclick="saveResolution(' + lid + ', this)">保存</button>' +
+                '<button class="res-btn res-btn-cancel" onclick="cancelResolution(this)">取消</button>' +
+              '</div>' +
+            '</div>';
+        }
+
+        card.innerHTML =
+          '<div class="card-top">' +
+            '<div class="card-date-row">' +
+              '<div class="card-star">' + createStarSVG(letter.starColors || generateStarColors(idToSeed(letter.id)), 18) + '</div>' +
+              '<span class="card-date">' + formatDateShort(letter.timestamp) + '</span>' +
+            '</div>' +
+            '<span class="card-emotion">' + escapeHTML(letter.emotionLabel || (emo ? emo.label : '')) + '</span>' +
+          '</div>' +
+          '<div class="card-content">' + escapeHTML(letter.content) + '</div>' +
+          resolutionHTML;
+        container.appendChild(card);
+      });
+    }
+
+    function saveResolution(letterId, btn) {
+      var card = btn.closest('.letter-card');
+      var textarea = card.querySelector('.resolution-input');
+      var text = textarea.value.trim();
+      if (!text) return;
+      var letter = letters.find(function(l) { return l.id === letterId; });
+      if (letter) {
+        letter.resolution = text;
+        saveLetters();
+        queueSync('update', { id: letter.id, resolution: text });
+        renderLettersList();
+      }
+    }
+
+    function cancelResolution(btn) {
+      var card = btn.closest('.letter-card');
+      var textarea = card.querySelector('.resolution-input');
+      textarea.value = '';
+    }
+
+    function editResolution(letterId, btn) {
+      var card = btn.closest('.letter-card');
+      var letter = letters.find(function(l) { return l.id === letterId; });
+      if (!letter) return;
+      var lid = "'" + String(letter.id) + "'";
+      var resDiv = card.querySelector('.card-resolution');
+      resDiv.innerHTML =
+        '<div class="resolution-label">情绪是怎么消解的</div>' +
+        '<textarea class="resolution-input" rows="2">' + escapeHTML(letter.resolution || '') + '</textarea>' +
+        '<div class="resolution-actions">' +
+          '<button class="res-btn res-btn-save" onclick="saveResolution(' + lid + ', this)">保存</button>' +
+          '<button class="res-btn res-btn-cancel" onclick="renderLettersList()">取消</button>' +
+        '</div>';
+    }
+    function escapeHTML(str) {
+      var div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // 按标签文字反查情绪（用于信件卡片，兼容旧数据）
+    function emotionByLabel(label) {
+      if (!label) return null;
+      for (var i = 0; i < EMOTIONS.length; i++) {
+        if (EMOTIONS[i].label === label) return EMOTIONS[i];
+      }
+      return null;
+    }
+
+    // 旧数据迁移：给没有 starColors 的信件补上基于 id 的稳定随机色
+    function migrateLetters() {
+      var changed = false;
+      letters.forEach(function(l) {
+        if (!l.starColors) {
+          l.starColors = generateStarColors(idToSeed(l.id || Math.floor(Math.random() * 1e9)));
+          changed = true;
+        }
+      });
+      if (changed) saveLetters();
+    }
+
+    /* ===== Fold Animation & Save ===== */
+    var isFolding = false;   // 防止连点"折成星星"重复保存
+    function foldAndSave() {
+      var text = document.getElementById('letterText').value.trim().slice(0, 5000);
+      if (isFolding || !selectedEmotion || !text) return;
+      isFolding = true;
+
+      // Save letter（星星颜色全随机，与情绪无关）
+      var now = new Date();
+      var starColors = generateStarColors();
+      var letter = {
+        id: clientPrefix() + '-' + Date.now(),
+        emotionLevel: selectedEmotion.level,
+        emotionLabel: selectedEmotion.label,
+        starColors: starColors,
+        content: text,
+        timestamp: now.getTime(),
+        resolution: ''
+      };
+      letters.push(letter);
+      saveLetters();
+      queueSync('create', letter);
+
+      // Close write modal
+      closeWriteModal();
+
+      // Play fold animation
+      var overlay = document.getElementById('foldOverlay');
+      var paper = document.getElementById('paperFold');
+      var star = document.getElementById('starFold');
+
+      star.innerHTML = createStarSVG(starColors, 56);
+      overlay.classList.add('active');
+
+      // Reset states
+      paper.classList.remove('folding');
+      star.classList.remove('appearing', 'dropping');
+      paper.style.opacity = '0';
+      star.style.opacity = '0';
+      star.style.transform = 'scale(0)';
+
+      // Force reflow
+      void paper.offsetWidth;
+
+      // Phase 1: Paper folds
+      setTimeout(function() {
+        paper.style.opacity = '1';
+        paper.classList.add('folding');
+      }, 200);
+
+      // Phase 2: Star appears (paper fading out)
+      setTimeout(function() {
+        paper.style.opacity = '0';
+        star.classList.add('appearing');
+      }, 750);
+
+      // Phase 3: Star drops
+      setTimeout(function() {
+        star.classList.remove('appearing');
+        star.classList.add('dropping');
+      }, 1350);
+
+      // Phase 4: Bottle jiggle & new star drops into the bottle
+      setTimeout(function() {
+        overlay.classList.remove('active');
+        var bottle = document.getElementById('bottle');
+        bottle.classList.add('jiggle');
+        addNewStar(letters.length - 1);
+        setTimeout(function() { bottle.classList.remove('jiggle'); isFolding = false; }, 400);
+      }, 2150);
+    }
+
+    /* ===== Shake Detection & Star Shake ===== */
+    var isShaking = false;
+    function shakeBottle() {
+      if (isShaking) return;
+      isShaking = true;
+
+      var bottle = document.getElementById('bottle');
+
+      // Bottle shakes strongly
+      bottle.classList.remove('big-shake');
+      void bottle.offsetWidth;
+      bottle.classList.add('big-shake');
+
+      // Physics: give every star a random impulse so they tumble and re-pile
+      shakeStars();
+
+      setTimeout(function() {
+        bottle.classList.remove('big-shake');
+        isShaking = false;
+      }, 1000);
+    }
+
+    var lastShakeCheck = 0;
+    var lastAcc = { x: 0, y: 0, z: 0 };
+    function onDeviceMotion(e) {
+      var acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      var now = Date.now();
+      if (now - lastShakeCheck < 150) return;
+      lastShakeCheck = now;
+
+      var dx = Math.abs(acc.x - lastAcc.x);
+      var dy = Math.abs(acc.y - lastAcc.y);
+      var dz = Math.abs(acc.z - lastAcc.z);
+      lastAcc.x = acc.x; lastAcc.y = acc.y; lastAcc.z = acc.z;
+
+      if (dx + dy + dz > 30) {
+        shakeBottle();
+      }
+    }
+
+    function initShakeDetection() {
+      var isMobile = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry/i.test(navigator.userAgent);
+      if (isMobile) {
+        document.body.classList.remove('is-desktop');
+        var hint = document.getElementById('hint');
+        if (hint) hint.textContent = '轻触瓶身 · 摇晃手机，星星会晃荡';
+      } else {
+        document.body.classList.add('is-desktop');
+      }
+
+      if (window.DeviceMotionEvent) {
+        var req = DeviceMotionEvent.requestPermission;
+        if (typeof req === 'function') {
+          // iOS 13+: ask permission on first tap
+          var bottle = document.getElementById('bottle');
+          function askOnce() {
+            req.call(DeviceMotionEvent).then(function(state) {
+              if (state === 'granted') {
+                window.addEventListener('devicemotion', onDeviceMotion);
+              }
+            }).catch(function() {});
+            bottle.removeEventListener('click', askOnce);
+          }
+          bottle.addEventListener('click', askOnce);
+        } else {
+          window.addEventListener('devicemotion', onDeviceMotion);
+        }
+      }
+
+      var shakeBtn = document.getElementById('shakeBtn');
+      if (shakeBtn) shakeBtn.addEventListener('click', shakeBottle);
+    }
+
+    /* ===== Event Listeners ===== */
+    document.getElementById('bottle').addEventListener('click', openMenu);
+    document.getElementById('writeBtn').addEventListener('click', openWriteModal);
+    document.getElementById('viewBtn').addEventListener('click', openViewModal);
+    document.getElementById('closeWrite').addEventListener('click', closeWriteModal);
+    document.getElementById('closeView').addEventListener('click', closeViewModal);
+    document.getElementById('foldBtn').addEventListener('click', foldAndSave);
+    document.getElementById('letterText').addEventListener('input', updateFoldBtn);
+
+    // Click outside to close
+    document.getElementById('menuOverlay').addEventListener('click', function(e) {
+      if (e.target === this) closeMenu();
+    });
+    document.getElementById('writeModal').addEventListener('click', function(e) {
+      if (e.target === this) closeWriteModal();
+    });
+    document.getElementById('viewModal').addEventListener('click', function(e) {
+      if (e.target === this) closeViewModal();
+    });
+
+    // Prevent body scroll on touch
+    document.addEventListener('touchmove', function(e) {
+      if (e.target.tagName !== 'TEXTAREA' && !e.target.closest('.letters-list') && !e.target.closest('.card-content')) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    /* ===== Service Worker Registration (PWA) ===== */
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('sw.js').catch(function() {});
+      });
+    }
+
+    /* ===== Onboarding 逻辑（创建/加入瓶子） ===== */
+    function showOnboarding() {
+      document.getElementById('scene').style.opacity = '0';
+      document.getElementById('scene').style.pointerEvents = 'none';
+      var card = document.getElementById('onboardCard');
+      card.innerHTML =
+        '<div class="onboard-title">星星瓶子 ✦</div>' +
+        '<div class="onboard-sub">把心情折成星星，存进共享的瓶子</div>' +
+        '<input class="onboard-input" id="nickInput" placeholder="你的昵称（选填）" maxlength="20">' +
+        '<button class="onboard-btn" id="createBtn">创建我的瓶子</button>' +
+        '<div class="onboard-divider">或者</div>' +
+        '<input class="onboard-input" id="codeInput" placeholder="输入邀请码（6位）" maxlength="6" style="text-transform:uppercase">' +
+        '<button class="onboard-btn secondary" id="joinBtn">加入朋友的瓶子</button>' +
+        '<div class="onboard-error" id="onboardError"></div>';
+      document.getElementById('onboarding').classList.add('active');
+      document.getElementById('createBtn').addEventListener('click', createBottle);
+      document.getElementById('joinBtn').addEventListener('click', joinBottle);
+    }
+    function hideOnboarding() {
+      document.getElementById('onboarding').classList.remove('active');
+      document.getElementById('scene').style.opacity = '';
+      document.getElementById('scene').style.pointerEvents = '';
+    }
+    function showInviteCode(code) {
+      var card = document.getElementById('onboardCard');
+      card.innerHTML =
+        '<div class="onboard-title">瓶子已创建 ✦</div>' +
+        '<div class="onboard-sub">把下面的邀请码发给朋友，TA 输入后就能加入你的瓶子</div>' +
+        '<div class="invite-code-display" id="codeDisplay">' + code + '</div>' +
+        '<button class="onboard-btn" id="copyCodeBtn">复制邀请码</button>' +
+        '<button class="onboard-btn secondary" id="enterBtn">进入瓶子</button>' +
+        '<div class="onboard-hint">朋友加入后，你们写的星星都会出现在同一个瓶子里</div>';
+      document.getElementById('copyCodeBtn').addEventListener('click', function() {
+        var text = code;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(function(){ alert('邀请码已复制: ' + text); });
+        } else {
+          alert('邀请码: ' + text);
+        }
+      });
+      document.getElementById('enterBtn').addEventListener('click', function() {
+        hideOnboarding();
+        enterApp();
+      });
+    }
+    function createBottle() {
+      var nick = (document.getElementById('nickInput').value || '').trim();
+      var errEl = document.getElementById('onboardError');
+      errEl.textContent = '';
+      api('/api/bottles', 'POST', { nickname: nick }).then(function(res) {
+        APP_STATE = { client_key: res.client_key, bottle_id: res.bottle_id, nickname: nick, lastSyncAt: 0 };
+        saveLocalState(APP_STATE);
+        showInviteCode(res.invite_code);
+      }).catch(function(e) {
+        errEl.textContent = '创建失败，请检查网络连接';
+      });
+    }
+    function joinBottle() {
+      var nick = (document.getElementById('nickInput').value || '').trim();
+      var code = (document.getElementById('codeInput').value || '').trim().toUpperCase();
+      var errEl = document.getElementById('onboardError');
+      if (code.length !== 6) { errEl.textContent = '请输入6位邀请码'; return; }
+      errEl.textContent = '';
+      api('/api/join', 'POST', { invite_code: code, nickname: nick }).then(function(res) {
+        APP_STATE = { client_key: res.client_key, bottle_id: res.bottle_id, nickname: nick, lastSyncAt: 0 };
+        saveLocalState(APP_STATE);
+        // 拉取瓶子里的信件
+        api('/api/bottles/' + res.bottle_id + '/letters').then(function(data) {
+          letters = data.letters || [];
+          saveLetters();
+          hideOnboarding();
+          enterApp();
+        });
+      }).catch(function(e) {
+        errEl.textContent = '邀请码无效或瓶子已满';
+      });
+    }
+    function enterApp() {
+      migrateLetters();
+      createBgStars();
+      updateDateTime();
+      setInterval(updateDateTime, 1000);
+      renderEmotionSelector();
+      initPhysicsStars();
+      initShakeDetection();
+      startSync();
+    }
+
+    /* ===== Init ===== */
+    (function initApp() {
+      var state = loadLocalState();
+      if (!state || !state.client_key) {
+        // 无身份：显示引导，但先渲染背景和时钟
+        createBgStars();
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+        renderEmotionSelector();
+        showOnboarding();
+      } else {
+        // 有身份：直接进入
+        APP_STATE = state;
+        enterApp();
+      }
+    })();
+  </script>
+</body>
+</html>
